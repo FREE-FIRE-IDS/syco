@@ -37,6 +37,63 @@ const createNewReceiptState = (): ReceiptData => ({
   fee: 'Rs. 0.00'
 });
 
+// Helper function to sanitize any oklch color expressions inside cloned documents.
+// html2canvas fails with "Attempting to parse an unsupported color function 'oklch'"
+// because it parses the CSS and doesn't support oklch colors (which Tailwind CSS v4 uses).
+const sanitizeOklchInDocument = (clonedDoc: Document) => {
+  try {
+    // 1. Convert any link stylesheets to style tags to allow parsing after oklch sanitization
+    const linkTags = Array.from(clonedDoc.getElementsByTagName('link'));
+    linkTags.forEach((link) => {
+      if (link.rel === 'stylesheet' && link.href) {
+        try {
+          const href = link.href;
+          if (href.startsWith(window.location.origin) || href.startsWith('/') || !href.startsWith('http')) {
+            // Temporarily disable the stylesheet so html2canvas ignores the unprocessed URL
+            link.setAttribute('media', 'only x');
+            link.disabled = true;
+
+            // Fetch and sanitize CSS content
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', href, false); // Synchronous fetch
+            xhr.send();
+            if (xhr.status === 200) {
+              const cssText = xhr.responseText;
+              const sanitizedCss = cssText.replace(/oklch\([^)]+\)/g, '#6b7280');
+              const style = clonedDoc.createElement('style');
+              style.textContent = sanitizedCss;
+              clonedDoc.head.appendChild(style);
+            }
+          }
+        } catch (xhrErr) {
+          console.error('Failed to inline stylesheet inside cloned document:', link.href, xhrErr);
+        }
+      }
+    });
+
+    // 2. Sanitize all style tags inside head or body
+    const styleTags = Array.from(clonedDoc.getElementsByTagName('style'));
+    styleTags.forEach((style) => {
+      if (style.textContent && style.textContent.includes('oklch')) {
+        style.textContent = style.textContent.replace(/oklch\([^)]+\)/g, '#6b7280');
+      }
+    });
+
+    // 3. Sanitize inline styles of all elements in the cloned document
+    const elements = Array.from(clonedDoc.getElementsByTagName('*'));
+    elements.forEach((el) => {
+      const htmlEl = el as HTMLElement;
+      if (htmlEl.style) {
+        if (htmlEl.style.cssText && htmlEl.style.cssText.includes('oklch')) {
+          htmlEl.style.cssText = htmlEl.style.cssText.replace(/oklch\([^)]+\)/g, '#6b7280');
+        }
+      }
+    });
+  } catch (err) {
+    console.error('Error sanitizing oklch in cloned document:', err);
+  }
+};
+
 export default function App() {
   const [receiptData, setReceiptData] = useState<ReceiptData>(createNewReceiptState());
   const [isGenerated, setIsGenerated] = useState<boolean>(false);
@@ -46,6 +103,7 @@ export default function App() {
   const [systemTime, setSystemTime] = useState<string>('03:47');
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
   const [exportModalImage, setExportModalImage] = useState<string>('');
+  const [exportBlobUrl, setExportBlobUrl] = useState<string>('');
   const [exportModalFormat, setExportModalFormat] = useState<'PNG' | 'JPG' | 'PDF'>('PNG');
   const [showSplash, setShowSplash] = useState<boolean>(false);
   const receiptRef = useRef<HTMLDivElement>(null);
@@ -83,6 +141,14 @@ export default function App() {
     const interval = setInterval(updateTime, 60000);
     return () => clearInterval(interval);
   }, []);
+
+  // Revoke previous blob URLs when modal is closed
+  useEffect(() => {
+    if (!exportModalOpen && exportBlobUrl) {
+      URL.revokeObjectURL(exportBlobUrl);
+      setExportBlobUrl('');
+    }
+  }, [exportModalOpen]);
 
   // Helper to trigger custom non-blocking toasts
   const triggerToast = (msg: string, type: 'success' | 'info' | 'error' = 'success') => {
@@ -139,22 +205,35 @@ export default function App() {
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
+        onclone: sanitizeOklchInDocument,
       });
       const dataUrl = canvas.toDataURL('image/png');
       
-      // Open the interactive modal for fallback/saving
-      setExportModalImage(dataUrl);
-      setExportModalFormat('PNG');
-      setExportModalOpen(true);
+      // Convert to Blob URL for maximum download compatibility (especially on mobile iOS/Android)
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          triggerToast('Failed to create PNG image blob.', 'error');
+          return;
+        }
+        
+        if (exportBlobUrl) {
+          URL.revokeObjectURL(exportBlobUrl);
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        setExportBlobUrl(blobUrl);
+        setExportModalImage(dataUrl);
+        setExportModalFormat('PNG');
+        setExportModalOpen(true);
 
-      // Trigger automatic download
-      const link = document.createElement('a');
-      link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.png`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      triggerToast('Downloaded crisp PNG receipt successfully!', 'success');
+        // Trigger automatic download using the blobUrl
+        const link = document.createElement('a');
+        link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.png`;
+        link.href = blobUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        triggerToast('Downloaded crisp PNG receipt successfully!', 'success');
+      }, 'image/png');
     } catch (err) {
       console.error(err);
       triggerToast('Failed to generate PNG receipt image.', 'error');
@@ -175,21 +254,33 @@ export default function App() {
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
+        onclone: sanitizeOklchInDocument,
       });
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95); // High quality JPEG compression
       
-      // Open the interactive modal for fallback/saving
-      setExportModalImage(dataUrl);
-      setExportModalFormat('JPG');
-      setExportModalOpen(true);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          triggerToast('Failed to create JPG image blob.', 'error');
+          return;
+        }
 
-      const link = document.createElement('a');
-      link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.jpg`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      triggerToast('Downloaded premium JPG receipt successfully!', 'success');
+        if (exportBlobUrl) {
+          URL.revokeObjectURL(exportBlobUrl);
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        setExportBlobUrl(blobUrl);
+        setExportModalImage(dataUrl);
+        setExportModalFormat('JPG');
+        setExportModalOpen(true);
+
+        const link = document.createElement('a');
+        link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.jpg`;
+        link.href = blobUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        triggerToast('Downloaded premium JPG receipt successfully!', 'success');
+      }, 'image/jpeg', 0.95);
     } catch (err) {
       console.error(err);
       triggerToast('Failed to generate JPG receipt image.', 'error');
@@ -210,13 +301,9 @@ export default function App() {
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
+        onclone: sanitizeOklchInDocument,
       });
       const imgData = canvas.toDataURL('image/png');
-
-      // Also set the image in the modal so they can save or copy as image
-      setExportModalImage(imgData);
-      setExportModalFormat('PDF');
-      setExportModalOpen(true);
 
       // Proportional PDF generation (80mm width, height scaled proportionally)
       const pdfWidth = 80;
@@ -229,7 +316,24 @@ export default function App() {
       });
 
       pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
-      pdf.save(`SycoAI-JazzCash-Receipt-${receiptData.tid}.pdf`);
+      
+      // Convert PDF to Blob URL so mobile devices can download / display it natively
+      const pdfBlob = pdf.output('blob');
+      if (exportBlobUrl) {
+        URL.revokeObjectURL(exportBlobUrl);
+      }
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      setExportBlobUrl(blobUrl);
+      setExportModalImage(imgData); // Still show image preview in modal for easy copy
+      setExportModalFormat('PDF');
+      setExportModalOpen(true);
+
+      const link = document.createElement('a');
+      link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.pdf`;
+      link.href = blobUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       triggerToast('Downloaded document PDF receipt successfully!', 'success');
     } catch (err) {
       console.error(err);
@@ -243,7 +347,12 @@ export default function App() {
     if (!element) return;
 
     try {
-      const canvas = await html2canvas(element, { scale: 3, useCORS: true, logging: false });
+      const canvas = await html2canvas(element, {
+        scale: 3,
+        useCORS: true,
+        logging: false,
+        onclone: sanitizeOklchInDocument,
+      });
       const imgData = canvas.toDataURL('image/png');
       
       // Set modal image and format for share backup
@@ -705,7 +814,7 @@ Generated via Syco AI Receipt Hub`;
                   onClick={() => {
                     const link = document.createElement('a');
                     link.download = `SycoAI-JazzCash-Receipt-${receiptData.tid}.${exportModalFormat === 'PDF' ? 'pdf' : exportModalFormat.toLowerCase()}`;
-                    link.href = exportModalImage;
+                    link.href = exportBlobUrl || exportModalImage;
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
