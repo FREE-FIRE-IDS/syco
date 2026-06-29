@@ -442,7 +442,7 @@ Generated via Syco AI Receipt Hub`;
 
           <div className="flex items-center gap-3">
             <a
-              href="/"
+              href={typeof window !== 'undefined' ? window.location.href : '/'}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-100 active:scale-95 text-[#C41230] text-xs font-bold rounded-xl transition-all border border-red-100 shadow-sm"
@@ -476,17 +476,6 @@ Generated via Syco AI Receipt Hub`;
               <p className="text-xs text-gray-500 mt-1">
                 Enter receiver, sender, and amount values to generate the customized receipt.
               </p>
-            </div>
-
-            {/* Modern IFrame Helper Banner */}
-            <div className="mb-5 bg-amber-50 border border-amber-100 rounded-2xl p-4 flex gap-3 items-start">
-              <span className="text-amber-600 text-lg leading-none">💡</span>
-              <div className="space-y-1">
-                <h4 className="text-xs font-extrabold text-amber-900 leading-tight">AI Studio Preview Security Restriction</h4>
-                <p className="text-[11px] text-amber-700 leading-relaxed">
-                  Inside the preview panel, direct downloads or shares are blocked by browser sandboxing. Click the <strong className="font-bold text-[#C41230] hover:underline cursor-pointer"><a href="/" target="_blank" rel="noreferrer">Open in New Tab</a></strong> button in the header to run full-screen and download natively.
-                </p>
-              </div>
             </div>
 
             <ReceiptForm 

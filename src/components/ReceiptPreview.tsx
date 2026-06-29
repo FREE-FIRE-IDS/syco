@@ -42,7 +42,6 @@ const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewPro
         ref={ref}
         id="jazzcash-receipt-card"
         className="w-full max-w-[385px] bg-white overflow-hidden flex flex-col font-sans select-none relative shadow-xl pt-6 pb-6"
-        style={{ contentVisibility: 'auto' }}
       >
         {/* Top Serrated Tear-off teeth pattern matching reference image perfectly */}
         <div className="absolute top-0 left-0 right-0 flex justify-between px-1.5 pointer-events-none overflow-hidden h-3">
