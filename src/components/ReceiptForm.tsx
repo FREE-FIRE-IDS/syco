@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
-import { User, Phone, Wallet, Coins, RefreshCw, Send, CheckCircle2 } from 'lucide-react';
+import { User, Phone, Wallet, Coins, RefreshCw, Send, CheckCircle2, Settings, Minus, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { ReceiptData, WalletType } from '../types';
 
 interface ReceiptFormProps {
   initialData: ReceiptData;
   onGenerate: (data: ReceiptData) => void;
   onReset: () => void;
+  amountSize: number;
+  setAmountSize: (size: number) => void;
 }
 
-export default function ReceiptForm({ initialData, onGenerate, onReset }: ReceiptFormProps) {
+export default function ReceiptForm({ initialData, onGenerate, onReset, amountSize, setAmountSize }: ReceiptFormProps) {
   const [formData, setFormData] = useState<ReceiptData>(initialData);
   const [errors, setErrors] = useState<Partial<Record<keyof ReceiptData, string>>>({});
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState<boolean>(true);
 
   // Synchronize state if parent resets it
   React.useEffect(() => {
@@ -367,6 +370,107 @@ export default function ReceiptForm({ initialData, onGenerate, onReset }: Receip
             </p>
           )}
         </div>
+      </div>
+
+      {/* Advanced Settings Group */}
+      <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-4">
+        <button
+          type="button"
+          onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
+          className="w-full flex items-center justify-between border-b border-gray-100 pb-3 text-left focus:outline-none group cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 bg-amber-50 text-amber-700 rounded-lg group-hover:bg-amber-100 transition-colors">
+              <Settings className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm text-gray-900 font-display tracking-tight">
+                Advance Settings
+              </h3>
+              <p className="text-[10px] text-gray-400 font-medium">
+                Customize layout styling & amount size
+              </p>
+            </div>
+          </div>
+          {isAdvancedOpen ? (
+            <ChevronUp className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+          )}
+        </button>
+
+        {isAdvancedOpen && (
+          <div className="space-y-4 pt-1 animate-fadeIn">
+            <div>
+              <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">
+                Amount Font Size
+              </label>
+              <div className="flex items-center gap-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setAmountSize(Math.max(20, amountSize - 1))}
+                  className="w-9 h-9 flex items-center justify-center bg-white border border-gray-200 hover:border-gray-300 active:scale-90 text-gray-700 hover:text-gray-900 font-bold rounded-lg transition-all shadow-sm cursor-pointer"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                
+                <div className="flex-1 text-center">
+                  <span className="text-sm font-black text-gray-800 font-mono bg-white px-3 py-1.5 rounded-md border border-gray-150 shadow-inner">
+                    {amountSize}px
+                  </span>
+                  <p className="text-[9px] text-gray-400 font-medium mt-1.5">
+                    Recommended: 32px - 36px (matches reference)
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setAmountSize(Math.min(55, amountSize + 1))}
+                  className="w-9 h-9 flex items-center justify-center bg-white border border-gray-200 hover:border-gray-300 active:scale-90 text-gray-700 hover:text-gray-900 font-bold rounded-lg transition-all shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Preset Buttons */}
+              <div className="flex gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={() => setAmountSize(30)}
+                  className={`flex-1 py-1 px-2.5 text-[10px] font-bold rounded-lg transition-all border ${
+                    amountSize === 30 
+                      ? 'bg-amber-50 border-amber-200 text-amber-700 font-extrabold' 
+                      : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                  }`}
+                >
+                  Small (30px)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmountSize(34)}
+                  className={`flex-1 py-1 px-2.5 text-[10px] font-bold rounded-lg transition-all border ${
+                    amountSize === 34 
+                      ? 'bg-amber-50 border-amber-200 text-amber-700 font-extrabold' 
+                      : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                  }`}
+                >
+                  Normal (34px)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmountSize(42)}
+                  className={`flex-1 py-1 px-2.5 text-[10px] font-bold rounded-lg transition-all border ${
+                    amountSize === 42 
+                      ? 'bg-amber-50 border-amber-200 text-amber-700 font-extrabold' 
+                      : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                  }`}
+                >
+                  Large (42px)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Trigger Buttons */}

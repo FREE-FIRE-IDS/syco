@@ -5,6 +5,7 @@ import JazzCashLogo from './JazzCashLogo';
 
 interface ReceiptPreviewProps {
   data: ReceiptData;
+  amountSize?: number;
 }
 
 // Title case formatter for receiver's name to match reference screenshot
@@ -19,7 +20,7 @@ const formatTitleCase = (str: string): string => {
 };
 
 const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewProps> = (
-  { data },
+  { data, amountSize = 34 },
   ref
 ) => {
   const isJazzCash = data.walletType === 'JazzCash';
@@ -76,9 +77,9 @@ const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewPro
         {/* Amount Section */}
         <div className="flex flex-col items-center py-6 px-6 text-center">
           <div className="flex items-baseline justify-center font-sans font-black text-[#1C1C1C]">
-            <span className="text-[30px] tracking-tight leading-none font-extrabold">Rs.&nbsp;</span>
-            <span className="text-[42px] tracking-tight leading-none font-black">{formattedMain}</span>
-            <span className="text-[25px] tracking-tight leading-none font-extrabold">.00</span>
+            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">Rs.&nbsp;</span>
+            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">{formattedMain}</span>
+            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">.00</span>
           </div>
 
           <p className="text-[13px] font-bold text-[#5C5C5C] mt-3.5 font-sans tracking-wide">
@@ -109,7 +110,7 @@ const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewPro
           <span className="text-[13.5px] font-medium text-[#7E7E7E] mt-0.5">To</span>
           <div className="flex flex-col items-end text-right">
             <span className="text-[14px] font-medium text-[#333333] tracking-wide font-sans">
-              {formatTitleCase(data.receiverName) || 'Receiver Name'}
+              {data.receiverName || 'Receiver Name'}
             </span>
             <span className="text-[14px] font-medium text-[#555555] font-sans mt-0.5 tracking-wider">
               {data.receiverMobile ? maskPhoneNumber(data.receiverMobile) : '*******0000'}

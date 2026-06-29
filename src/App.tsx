@@ -106,26 +106,26 @@ export default function App() {
   const [exportBlobUrl, setExportBlobUrl] = useState<string>('');
   const [exportModalFormat, setExportModalFormat] = useState<'PNG' | 'JPG' | 'PDF'>('PNG');
   const [showSplash, setShowSplash] = useState<boolean>(false);
+  const [amountSize, setAmountSize] = useState<number>(34);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const splashTimerRef = useRef<any>(null);
 
-  // First time load check for splash screen
+  // Unconditional load for splash screen/intro every time the app starts
   useEffect(() => {
-    const splashShown = localStorage.getItem('syco_splash_shown_v2');
-    if (!splashShown) {
-      setShowSplash(true);
-      const timer = setTimeout(() => {
-        setShowSplash(false);
-        localStorage.setItem('syco_splash_shown_v2', 'true');
-      }, 8000);
-      return () => clearTimeout(timer);
-    }
+    setShowSplash(true);
+    splashTimerRef.current = setTimeout(() => {
+      setShowSplash(false);
+    }, 8000);
+    return () => {
+      if (splashTimerRef.current) clearTimeout(splashTimerRef.current);
+    };
   }, []);
 
   const handleReplaySplash = () => {
+    if (splashTimerRef.current) clearTimeout(splashTimerRef.current);
     setShowSplash(true);
-    const timer = setTimeout(() => {
+    splashTimerRef.current = setTimeout(() => {
       setShowSplash(false);
-      localStorage.setItem('syco_splash_shown_v2', 'true');
     }, 8000);
   };
 
@@ -494,6 +494,7 @@ Generated via Syco AI Receipt Hub`;
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowSplash(false);
+                  if (splashTimerRef.current) clearTimeout(splashTimerRef.current);
                   localStorage.setItem('syco_splash_shown_v2', 'true');
                 }}
                 className="px-6 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 active:scale-95 text-xs text-gray-300 font-bold rounded-2xl transition-all uppercase tracking-widest mt-4 hover:text-white"
@@ -550,6 +551,14 @@ Generated via Syco AI Receipt Hub`;
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              onClick={handleReplaySplash}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 text-xs font-bold rounded-xl transition-all border border-amber-200 shadow-sm cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500 animate-pulse" />
+              Replay Intro
+            </button>
+
             <a
               href={typeof window !== 'undefined' ? window.location.href : '/'}
               target="_blank"
@@ -591,6 +600,8 @@ Generated via Syco AI Receipt Hub`;
               initialData={receiptData} 
               onGenerate={handleGenerate} 
               onReset={handleReset} 
+              amountSize={amountSize}
+              setAmountSize={setAmountSize}
             />
           </div>
         </section>
@@ -642,11 +653,11 @@ Generated via Syco AI Receipt Hub`;
               <div className="w-full flex-1 flex items-center justify-center overflow-y-auto px-1 py-2">
                 {isGenerated ? (
                   <motion.div
-                    initial={{ opacity: 0, y: 30, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ type: 'spring', damping: 20, stiffness: 100 }}
+                     initial={{ opacity: 0, y: 30, scale: 0.98 }}
+                     animate={{ opacity: 1, y: 0, scale: 1 }}
+                     transition={{ type: 'spring', damping: 20, stiffness: 100 }}
                   >
-                    <ReceiptPreview data={receiptData} ref={receiptRef} />
+                    <ReceiptPreview data={receiptData} ref={receiptRef} amountSize={amountSize} />
                   </motion.div>
                 ) : (
                   <div className="w-full max-w-[340px] bg-white rounded-3xl border border-gray-100 shadow-lg p-8 flex flex-col items-center text-center justify-center min-h-[460px] self-center">
