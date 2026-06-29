@@ -1,0 +1,6 @@
+{
+  "name": "Syco AI",
+  "description": "A premium mobile web application to generate and export exact, highly-polished JazzCash-style transaction receipts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
