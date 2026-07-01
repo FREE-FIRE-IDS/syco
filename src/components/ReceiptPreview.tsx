@@ -54,9 +54,11 @@ const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewPro
           ))}
         </div>
 
+
+
         {/* Header Section */}
         <div className="flex flex-col items-center pt-5 pb-3 px-6 text-center">
-          <h2 className="text-[23px] font-extrabold text-gray-900 tracking-tight font-sans leading-tight">
+          <h2 className="text-[23px] font-extrabold text-gray-900 tracking-tight font-sans leading-normal whitespace-nowrap">
             Transaction Successful
           </h2>
 
@@ -77,9 +79,9 @@ const ReceiptPreview: ForwardRefRenderFunction<HTMLDivElement, ReceiptPreviewPro
         {/* Amount Section */}
         <div className="flex flex-col items-center py-6 px-6 text-center">
           <div className="flex items-baseline justify-center font-sans font-black text-[#1C1C1C]">
-            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">Rs.&nbsp;</span>
-            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">{formattedMain}</span>
-            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-none font-black">.00</span>
+            <span style={{ fontSize: `${amountSize}px` }} className="tracking-tight leading-normal font-black whitespace-nowrap">
+              Rs. {formattedMain}.00
+            </span>
           </div>
 
           <p className="text-[13px] font-bold text-[#5C5C5C] mt-3.5 font-sans tracking-wide">

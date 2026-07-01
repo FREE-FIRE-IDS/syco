@@ -42,10 +42,17 @@ export default function ReceiptForm({ initialData, onGenerate, onReset, amountSi
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => {
+      const updated = {
+        ...prev,
+        [name]: value,
+      };
+      // Auto-update notification message if turned on
+      if (updated.showNotification && (name === 'amount' || name === 'senderName')) {
+        updated.notificationMessage = `Payment of Rs. ${updated.amount || '0.00'} received from ${updated.senderName || 'Sender'}. However, we detected a minor processing error in your account. Our support team is fixing it, and your funds will be credited safely.`;
+      }
+      return updated;
+    });
     // Clear error for this field
     if (errors[name as keyof ReceiptData]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
@@ -207,6 +214,8 @@ export default function ReceiptForm({ initialData, onGenerate, onReset, amountSi
             </p>
           )}
         </div>
+
+
 
         {/* Wallet Type */}
         <div>
